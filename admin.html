@@ -23,7 +23,6 @@ body { background: #020617; color: #f8fafc; }
 .btn-sm { border: none; color: #fff; padding: 5px 9px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; margin: 2px; }
 .num-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0; }
 .np-btn { padding: 12px 0; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
-.np-btn.selected { background: #f59e0b; color: #090d16; border-color: #f59e0b; }
 .tbl-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 400px; }
 th { text-align: left; color: #94a3b8; padding: 8px; border-bottom: 1px solid #334155; font-size: 11px; }
@@ -36,7 +35,7 @@ td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
   <div style="text-align:center;margin-bottom:20px;">
     <div style="font-size:44px;">🛡️</div>
     <h2 style="font-size:24px;font-weight:900;">BB <span style="color:#f59e0b;">LOTTERY</span> ADMIN</h2>
-    <p style="font-size:12px;color:#94a3b8;margin-top:4px;">Master WinGo &amp; Wallet Control</p>
+    <p style="font-size:12px;color:#94a3b8;margin-top:4px;">Master WinGo &amp; Gateway Control</p>
   </div>
   <input id="adm-pass" type="password" class="inp" placeholder="Enter Admin Password (Default: 778899)" />
   <button onclick="loginAdm()" class="btn-gold">Unlock Admin Panel &rarr;</button>
@@ -56,11 +55,10 @@ td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
     <button id="t-dep" class="nav-btn" onclick="openTab('dep')">📥 Deposits</button>
     <button id="t-wd" class="nav-btn" onclick="openTab('wd')">📤 Withdraws</button>
     <button id="t-users" class="nav-btn" onclick="openTab('users')">👥 Players</button>
-    <button id="t-set" class="nav-btn" onclick="openTab('set')">⚙️ Settings</button>
+    <button id="t-set" class="nav-btn" onclick="openTab('set')">⚙️ Gateway &amp; Settings</button>
   </div>
 
   <div class="container">
-    <!-- 1. RESULT CONTROL -->
     <div id="sec-game">
       <div class="kpi-grid">
         <div class="kpi"><p style="font-size:10px;color:#94a3b8;">TOTAL PLAYERS</p><p id="k-users" style="font-size:20px;font-weight:900;margin-top:4px;">0</p></div>
@@ -94,7 +92,6 @@ td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
       </div>
     </div>
 
-    <!-- 2. DEPOSITS -->
     <div id="sec-dep" class="hidden">
       <div class="card">
         <h3 style="font-size:15px;margin-bottom:10px;">📥 Player Deposit UTR Requests</h3>
@@ -102,7 +99,6 @@ td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
       </div>
     </div>
 
-    <!-- 3. WITHDRAWS -->
     <div id="sec-wd" class="hidden">
       <div class="card">
         <h3 style="font-size:15px;margin-bottom:10px;">📤 Player Withdraw Requests</h3>
@@ -110,7 +106,6 @@ td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
       </div>
     </div>
 
-    <!-- 4. PLAYERS -->
     <div id="sec-users" class="hidden">
       <div class="card">
         <h3 style="font-size:15px;margin-bottom:10px;">👥 Registered Players</h3>
@@ -118,17 +113,20 @@ td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
       </div>
     </div>
 
-    <!-- 5. SETTINGS -->
     <div id="sec-set" class="hidden">
       <div class="card">
-        <h3 style="font-size:15px;margin-bottom:10px;">⚙️ BB LOTTERY Settings</h3>
-        <label style="font-size:11px;color:#94a3b8;">Admin Deposit UPI ID</label>
+        <h3 style="font-size:15px;margin-bottom:10px;">⚙️ Gateway &amp; Deposit Settings</h3>
+        <label style="font-size:11px;color:#94a3b8;">Admin Scanner UPI ID</label>
         <input id="s-upi" class="inp" placeholder="e.g. bblottery@ybl" />
+        <label style="font-size:11px;color:#94a3b8;">Buy/Sell Gateway API URL</label>
+        <input id="s-gw-url" class="inp" placeholder="https://onrender.com" />
+        <label style="font-size:11px;color:#94a3b8;">Buy/Sell Merchant API Key</label>
+        <input id="s-gw-key" class="inp" placeholder="bb_live_0y2xg84n8n5" />
         <label style="font-size:11px;color:#94a3b8;">Telegram Support URL</label>
         <input id="s-sup" class="inp" placeholder="https://t.me..." />
         <label style="font-size:11px;color:#94a3b8;">New Admin Password</label>
         <input id="s-pass" type="password" class="inp" placeholder="Leave blank to keep current" />
-        <button onclick="saveSet()" class="btn-gold">Save Settings</button>
+        <button onclick="saveSet()" class="btn-gold">Save All Settings</button>
       </div>
     </div>
   </div>
@@ -199,6 +197,8 @@ function loadData() {
     document.getElementById('cur-override-lbl').innerText = (cfg.next_result !== undefined && cfg.next_result !== null && cfg.next_result !== "") ? ("FORCED: " + cfg.next_result) : "Mode: AUTO";
 
     document.getElementById('s-upi').value = cfg.admin_upi || "bblottery@ybl";
+    document.getElementById('s-gw-url').value = cfg.gw_url || "";
+    document.getElementById('s-gw-key').value = cfg.gw_key || "";
     document.getElementById('s-sup').value = cfg.support_url || "https://t.me";
 
     renderBets(); renderDeps(); renderWds(); renderUsers();
@@ -295,12 +295,16 @@ function blkUsr(ph) {
 }
 
 function saveSet() {
-  var p = { admin_upi: document.getElementById('s-upi').value.trim(), support_url: document.getElementById('s-sup').value.trim() };
+  var p = {
+    admin_upi: document.getElementById('s-upi').value.trim(),
+    gw_url: document.getElementById('s-gw-url').value.trim(),
+    gw_key: document.getElementById('s-gw-key').value.trim(),
+    support_url: document.getElementById('s-sup').value.trim()
+  };
   var np = document.getElementById('s-pass').value.trim();
   if (np.length >= 4) p.admin_pass = np;
   fetch(DB + "/settings.json", { method: 'PATCH', body: JSON.stringify(p) }).then(function() { showToast("Settings Saved!"); loadData(); });
 }
 </script>
 </body>
-  </html>
-  
+</html>
