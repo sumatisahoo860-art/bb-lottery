@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>BB LOTTERY • Master Admin</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { background: #020617; color: #f8fafc; }
+.hidden { display: none !important; }
+.shell { max-width: 520px; margin: 0 auto; min-height: 100vh; background: #0f172a; padding-bottom: 40px; }
+#login-box { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px; background: radial-gradient(circle at top, #1e1b4b, #020617); }
+.topbar { background: #090d16; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 0; z-index: 40; }
+.nav-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px; background: #090d16; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.nav-btn { background: #1e293b; color: #94a3b8; border: none; padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.nav-btn.active { background: #f59e0b; color: #090d16; }
+.container { padding: 14px; }
+.card { background: #1e293b; border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 15px; margin-bottom: 14px; }
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.kpi { background: #1e293b; padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.06); }
+.inp { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; margin-bottom: 10px; outline: none; }
+.btn-gold { width: 100%; padding: 12px; border: none; border-radius: 10px; background: linear-gradient(135deg, #f59e0b, #d97706); color: #090d16; font-weight: 800; font-size: 13px; cursor: pointer; }
+.btn-sm { border: none; color: #fff; padding: 5px 9px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; margin: 2px; }
+.num-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0; }
+.np-btn { padding: 12px 0; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+.np-btn.selected { background: #f59e0b; color: #090d16; border-color: #f59e0b; }
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 400px; }
+th { text-align: left; color: #94a3b8; padding: 8px; border-bottom: 1px solid #334155; font-size: 11px; }
+td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #f59e0b; color: #090d16; padding: 10px 18px; border-radius: 20px; font-size: 12px; font-weight: 800; z-index: 9999; }
+</style>
+</head>
+<body>
+<div id="login-box">
+  <div style="text-align:center;margin-bottom:20px;">
+    <div style="font-size:44px;">🛡️</div>
+    <h2 style="font-size:24px;font-weight:900;">BB <span style="color:#f59e0b;">LOTTERY</span> ADMIN</h2>
+    <p style="font-size:12px;color:#94a3b8;margin-top:4px;">Master WinGo &amp; Wallet Control</p>
+  </div>
+  <input id="adm-pass" type="password" class="inp" placeholder="Enter Admin Password (Default: 778899)" />
+  <button onclick="loginAdm()" class="btn-gold">Unlock Admin Panel &rarr;</button>
+</div>
+
+<div id="adm-panel" class="shell hidden">
+  <div class="topbar">
+    <div style="font-size:16px;font-weight:900;">🎰 BB <span style="color:#f59e0b;">LOTTERY</span> <span style="font-size:10px;background:#10b981;color:#090d16;padding:2px 6px;border-radius:6px;">ADMIN</span></div>
+    <div style="display:flex;gap:6px;">
+      <button onclick="loadData();showToast('Synced!')" style="background:#1e293b;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:700;">↻ Sync</button>
+      <button onclick="logoutAdm()" style="background:#ef4444;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:700;">Exit</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button id="t-game" class="nav-btn active" onclick="openTab('game')">🎯 Result Control</button>
+    <button id="t-dep" class="nav-btn" onclick="openTab('dep')">📥 Deposits</button>
+    <button id="t-wd" class="nav-btn" onclick="openTab('wd')">📤 Withdraws</button>
+    <button id="t-users" class="nav-btn" onclick="openTab('users')">👥 Players</button>
+    <button id="t-set" class="nav-btn" onclick="openTab('set')">⚙️ Settings</button>
+  </div>
+
+  <div class="container">
+    <!-- 1. RESULT CONTROL -->
+    <div id="sec-game">
+      <div class="kpi-grid">
+        <div class="kpi"><p style="font-size:10px;color:#94a3b8;">TOTAL PLAYERS</p><p id="k-users" style="font-size:20px;font-weight:900;margin-top:4px;">0</p></div>
+        <div class="kpi"><p style="font-size:10px;color:#94a3b8;">TOTAL DEPOSITS</p><p id="k-dep" style="font-size:20px;font-weight:900;color:#10b981;margin-top:4px;">₹0</p></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="font-size:15px;">🎯 Set Next Period Result</h3>
+          <span id="cur-override-lbl" style="font-size:11px;color:#f59e0b;font-weight:800;">Mode: AUTO</span>
+        </div>
+        <p style="font-size:11px;color:#94a3b8;">Tap a number (0-9) below to force the next 1-minute WinGo result, or keep Auto Random.</p>
+        <div class="num-pick">
+          <button class="np-btn" onclick="setNextResult(0)">0</button>
+          <button class="np-btn" onclick="setNextResult(1)">1</button>
+          <button class="np-btn" onclick="setNextResult(2)">2</button>
+          <button class="np-btn" onclick="setNextResult(3)">3</button>
+          <button class="np-btn" onclick="setNextResult(4)">4</button>
+          <button class="np-btn" onclick="setNextResult(5)">5</button>
+          <button class="np-btn" onclick="setNextResult(6)">6</button>
+          <button class="np-btn" onclick="setNextResult(7)">7</button>
+          <button class="np-btn" onclick="setNextResult(8)">8</button>
+          <button class="np-btn" onclick="setNextResult(9)">9</button>
+        </div>
+        <button onclick="clearNextResult()" style="width:100%;padding:10px;border:1px solid #334155;background:#0f172a;color:#94a3b8;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">Reset to Auto Random Mode</button>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:10px;">Live Bets (Current &amp; Recent)</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Player</th><th>Period</th><th>Select</th><th>Amt</th><th>Status</th></tr></thead><tbody id="tbl-bets"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 2. DEPOSITS -->
+    <div id="sec-dep" class="hidden">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px;">📥 Player Deposit UTR Requests</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Player</th><th>Amount</th><th>UTR</th><th>Status</th><th>Action</th></tr></thead><tbody id="tbl-dep"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 3. WITHDRAWS -->
+    <div id="sec-wd" class="hidden">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px;">📤 Player Withdraw Requests</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Player</th><th>Amount</th><th>UPI ID</th><th>Status</th><th>Action</th></tr></thead><tbody id="tbl-wd"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 4. PLAYERS -->
+    <div id="sec-users" class="hidden">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px;">👥 Registered Players</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Phone / UID</th><th>Balance</th><th>Action</th></tr></thead><tbody id="tbl-users"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 5. SETTINGS -->
+    <div id="sec-set" class="hidden">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px;">⚙️ BB LOTTERY Settings</h3>
+        <label style="font-size:11px;color:#94a3b8;">Admin Deposit UPI ID</label>
+        <input id="s-upi" class="inp" placeholder="e.g. bblottery@ybl" />
+        <label style="font-size:11px;color:#94a3b8;">Telegram Support URL</label>
+        <input id="s-sup" class="inp" placeholder="https://t.me..." />
+        <label style="font-size:11px;color:#94a3b8;">New Admin Password</label>
+        <input id="s-pass" type="password" class="inp" placeholder="Leave blank to keep current" />
+        <button onclick="saveSet()" class="btn-gold">Save Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+var dbParts = ["https:", "", "bb-lottery-default-rtdb.asia-southeast1.firebasedatabase", "app"];
+var DB = dbParts[0] + "//" + dbParts[2] + "." + dbParts[3];
+var users = {}, deps = {}, wds = {}, bets = {}, cfg = {};
+
+function showToast(m) {
+  var t = document.getElementById('toast');
+  t.innerText = m;
+  t.classList.remove('hidden');
+  setTimeout(function() { t.classList.add('hidden'); }, 2400);
+}
+
+function loginAdm() {
+  var p = document.getElementById('adm-pass').value.trim();
+  fetch(DB + "/settings/admin_pass.json").then(function(r) { return r.json(); }).then(function(dbP) {
+    var realP = dbP || "778899";
+    if (p === String(realP)) {
+      localStorage.setItem('bblottery_adm', '1');
+      document.getElementById('login-box').classList.add('hidden');
+      document.getElementById('adm-panel').classList.remove('hidden');
+      loadData();
+    } else { showToast("Wrong Password!"); }
+  });
+}
+
+function logoutAdm() { localStorage.removeItem('bblottery_adm'); location.reload(); }
+
+window.onload = function() {
+  if (localStorage.getItem('bblottery_adm') === '1') {
+    document.getElementById('login-box').classList.add('hidden');
+    document.getElementById('adm-panel').classList.remove('hidden');
+    loadData();
+  }
+};
+
+function openTab(t) {
+  ['game', 'dep', 'wd', 'users', 'set'].forEach(function(x) {
+    document.getElementById('sec-' + x).classList.toggle('hidden', x !== t);
+    document.getElementById('t-' + x).classList.toggle('active', x === t);
+  });
+}
+
+function loadData() {
+  Promise.all([
+    fetch(DB + "/users.json").then(function(r) { return r.json(); }),
+    fetch(DB + "/deposits.json").then(function(r) { return r.json(); }),
+    fetch(DB + "/withdraws.json").then(function(r) { return r.json(); }),
+    fetch(DB + "/bets.json").then(function(r) { return r.json(); }),
+    fetch(DB + "/settings.json").then(function(r) { return r.json(); })
+  ]).then(function(res) {
+    users = res[0] || {};
+    deps = res[1] || {};
+    wds = res[2] || {};
+    bets = res[3] || {};
+    cfg = res[4] || {};
+
+    document.getElementById('k-users').innerText = Object.keys(users).length;
+    var depTot = 0;
+    Object.keys(deps).forEach(function(k) { if (deps[k].status === "approved") depTot += parseFloat(deps[k].amount || 0); });
+    document.getElementById('k-dep').innerText = "₹" + depTot.toFixed(0);
+    document.getElementById('cur-override-lbl').innerText = (cfg.next_result !== undefined && cfg.next_result !== null && cfg.next_result !== "") ? ("FORCED: " + cfg.next_result) : "Mode: AUTO";
+
+    document.getElementById('s-upi').value = cfg.admin_upi || "bblottery@ybl";
+    document.getElementById('s-sup').value = cfg.support_url || "https://t.me";
+
+    renderBets(); renderDeps(); renderWds(); renderUsers();
+  });
+}
+
+function setNextResult(num) {
+  fetch(DB + "/settings/next_result.json", { method: 'PUT', body: JSON.stringify(num) }).then(function() {
+    showToast("Next Period Result Set to: " + num);
+    loadData();
+  });
+}
+
+function clearNextResult() {
+  fetch(DB + "/settings/next_result.json", { method: 'DELETE' }).then(function() {
+    showToast("Reset to Auto Mode!");
+    loadData();
+  });
+}
+
+function renderBets() {
+  var tb = document.getElementById('tbl-bets'); tb.innerHTML = "";
+  Object.keys(bets).reverse().slice(0, 20).forEach(function(k) {
+    var b = bets[k];
+    tb.innerHTML += '<tr><td>' + b.phone + '</td><td>' + b.period + '</td><td><b>' + b.select + '</b></td><td>₹' + b.amount + '</td><td>' + b.status + '</td></tr>';
+  });
+}
+
+function renderDeps() {
+  var tb = document.getElementById('tbl-dep'); tb.innerHTML = "";
+  Object.keys(deps).reverse().forEach(function(k) {
+    var d = deps[k];
+    var act = d.status === "pending"
+      ? '<button class="btn-sm" style="background:#10b981;" onclick="appDep(\'' + k + '\')">Approve</button><button class="btn-sm" style="background:#ef4444;" onclick="rejDep(\'' + k + '\')">Reject</button>'
+      : '-';
+    tb.innerHTML += '<tr><td>' + d.phone + '</td><td><b>₹' + d.amount + '</b></td><td>' + d.utr + '</td><td>' + d.status + '</td><td>' + act + '</td></tr>';
+  });
+}
+
+function appDep(id) {
+  var d = deps[id]; if (!d || !users[d.phone]) return;
+  var nb = parseFloat(users[d.phone].balance || 0) + parseFloat(d.amount || 0);
+  Promise.all([
+    fetch(DB + "/deposits/" + id + "/status.json", { method: 'PUT', body: JSON.stringify("approved") }),
+    fetch(DB + "/users/" + d.phone + "/balance.json", { method: 'PUT', body: JSON.stringify(nb) })
+  ]).then(function() { showToast("Deposit Approved!"); loadData(); });
+}
+
+function rejDep(id) {
+  fetch(DB + "/deposits/" + id + "/status.json", { method: 'PUT', body: JSON.stringify("rejected") }).then(function() { showToast("Rejected!"); loadData(); });
+}
+
+function renderWds() {
+  var tb = document.getElementById('tbl-wd'); tb.innerHTML = "";
+  Object.keys(wds).reverse().forEach(function(k) {
+    var w = wds[k];
+    var act = w.status === "pending"
+      ? '<button class="btn-sm" style="background:#10b981;" onclick="paidWd(\'' + k + '\')">Paid</button><button class="btn-sm" style="background:#ef4444;" onclick="refWd(\'' + k + '\')">Refund</button>'
+      : '-';
+    tb.innerHTML += '<tr><td>' + w.phone + '</td><td><b>₹' + w.amount + '</b></td><td>' + w.upi + '</td><td>' + w.status + '</td><td>' + act + '</td></tr>';
+  });
+}
+
+function paidWd(id) {
+  fetch(DB + "/withdraws/" + id + "/status.json", { method: 'PUT', body: JSON.stringify("paid") }).then(function() { showToast("Marked Paid!"); loadData(); });
+}
+
+function refWd(id) {
+  var w = wds[id]; if (!w || !users[w.phone]) return;
+  var nb = parseFloat(users[w.phone].balance || 0) + parseFloat(w.amount || 0);
+  Promise.all([
+    fetch(DB + "/withdraws/" + id + "/status.json", { method: 'PUT', body: JSON.stringify("refunded") }),
+    fetch(DB + "/users/" + w.phone + "/balance.json", { method: 'PUT', body: JSON.stringify(nb) })
+  ]).then(function() { showToast("Refunded!"); loadData(); });
+}
+
+function renderUsers() {
+  var tb = document.getElementById('tbl-users'); tb.innerHTML = "";
+  Object.keys(users).forEach(function(ph) {
+    var u = users[ph];
+    tb.innerHTML += '<tr><td><b>' + ph + '</b><br/><span style="font-size:10px;color:#94a3b8;">UID: ' + u.uid + '</span></td><td><b>₹' + parseFloat(u.balance || 0).toFixed(2) + '</b></td><td><button class="btn-sm" style="background:#0284c7;" onclick="addBal(\'' + ph + '\')">+Bal</button><button class="btn-sm" style="background:' + (u.blocked ? '#10b981' : '#ef4444') + ';" onclick="blkUsr(\'' + ph + '\')">' + (u.blocked ? 'Unblock' : 'Block') + '</button></td></tr>';
+  });
+}
+
+function addBal(ph) {
+  var a = parseFloat(prompt("Enter amount to add:"));
+  if (!a) return;
+  var nb = parseFloat(users[ph].balance || 0) + a;
+  fetch(DB + "/users/" + ph + "/balance.json", { method: 'PUT', body: JSON.stringify(nb) }).then(function() { showToast("Added!"); loadData(); });
+}
+
+function blkUsr(ph) {
+  fetch(DB + "/users/" + ph + "/blocked.json", { method: 'PUT', body: JSON.stringify(!users[ph].blocked) }).then(function() { showToast("Updated!"); loadData(); });
+}
+
+function saveSet() {
+  var p = { admin_upi: document.getElementById('s-upi').value.trim(), support_url: document.getElementById('s-sup').value.trim() };
+  var np = document.getElementById('s-pass').value.trim();
+  if (np.length >= 4) p.admin_pass = np;
+  fetch(DB + "/settings.json", { method: 'PATCH', body: JSON.stringify(p) }).then(function() { showToast("Settings Saved!"); loadData(); });
+}
+</script>
+</body>
+  </html>
+  
