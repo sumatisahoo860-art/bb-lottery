@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>BB LOTTERY • WinGo 1-Min</title>
+<style>
+:root { --bg: #0f172a; --card: #1e293b; --gold: #f59e0b; --green: #10b981; --red: #ef4444; --violet: #8b5cf6; --text: #f8fafc; --muted: #94a3b8; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { background: #020617; color: var(--text); }
+.app-shell { max-width: 450px; margin: 0 auto; min-height: 100vh; background: var(--bg); padding-bottom: 80px; position: relative; }
+.hidden { display: none !important; }
+
+/* AUTH */
+#auth-box { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px; background: radial-gradient(circle at top, #1e1b4b, #020617); }
+.brand-hero { text-align: center; margin-bottom: 24px; }
+.brand-hero h1 { font-size: 30px; font-weight: 900; letter-spacing: 1px; }
+.brand-hero h1 span { color: var(--gold); }
+.inp-lbl { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; }
+.inp { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; margin-bottom: 12px; outline: none; }
+.btn-gold { width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #f59e0b, #d97706); color: #090d16; font-weight: 800; font-size: 15px; cursor: pointer; }
+.btn-green { width: 100%; padding: 12px; border: none; border-radius: 12px; background: linear-gradient(135deg, #059669, #10b981); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
+
+/* TOP & WALLET */
+.topbar { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; background: #090d16; border-bottom: 1px solid rgba(255,255,255,0.06); position: sticky; top: 0; z-index: 40; }
+.wallet-banner { margin: 14px; background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(245,158,11,0.3); border-radius: 18px; padding: 18px; }
+.bal-num { font-size: 32px; font-weight: 900; color: #fff; margin: 4px 0 12px; }
+.w-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* WINGO GAME BOX */
+.game-card { margin: 0 14px 14px; background: var(--card); border-radius: 18px; padding: 16px; border: 1px solid rgba(255,255,255,0.06); }
+.timer-row { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 12px; border-radius: 14px; margin-bottom: 14px; }
+.digit-box { background: #1e293b; color: var(--gold); font-size: 20px; font-weight: 900; padding: 4px 8px; border-radius: 6px; margin: 0 2px; display: inline-block; }
+
+.color-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.c-btn { border: none; padding: 12px 6px; border-radius: 12px; color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; }
+.num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+.n-ball { aspect-ratio: 1; border-radius: 50%; border: none; font-size: 18px; font-weight: 900; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -3px 6px rgba(0,0,0,0.4); }
+.big-small { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bs-btn { border: none; padding: 11px; border-radius: 12px; font-weight: 800; font-size: 14px; color: #fff; cursor: pointer; }
+
+/* HISTORY TABLE */
+.hist-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.h-tab { flex: 1; padding: 9px; border-radius: 10px; border: none; background: #0f172a; color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer; }
+.h-tab.active { background: var(--gold); color: #090d16; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }
+th { color: var(--muted); padding: 8px 4px; border-bottom: 1px solid #334155; font-size: 11px; }
+td { padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin: 0 2px; }
+
+/* BOTTOM NAV & MODALS */
+.bnav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 450px; margin: 0 auto; background: #090d16; border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-around; padding: 10px 0; z-index: 50; }
+.bnav button { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.bnav button.active { color: var(--gold); }
+.modal-bg { position: fixed; inset: 0; max-width: 450px; margin: 0 auto; background: rgba(2,6,23,0.82); z-index: 100; display: flex; align-items: flex-end; }
+.modal-sheet { background: #1e293b; width: 100%; border-radius: 22px 22px 0 0; padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+.amt-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.chip { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 8px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
+.chip.active { background: var(--gold); color: #090d16; border-color: var(--gold); }
+#toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #090d16; padding: 10px 18px; border-radius: 20px; font-size: 12px; font-weight: 800; z-index: 9999; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- AUTH SCREEN -->
+  <div id="auth-box">
+    <div class="brand-hero">
+      <div style="font-size:48px;margin-bottom:8px;">🎰</div>
+      <h1>BB <span>LOTTERY</span></h1>
+      <p style="font-size:12px;color:#94a3b8;margin-top:4px;">1-Minute Live WinGo Prediction Club</p>
+    </div>
+    <div id="login-form">
+      <label class="inp-lbl">Mobile Number</label>
+      <input id="l-phone" type="tel" maxlength="10" class="inp" placeholder="Enter 10-digit mobile number" />
+      <label class="inp-lbl">Password</label>
+      <input id="l-pass" type="password" class="inp" placeholder="Enter password" />
+      <button onclick="doLogin()" class="btn-gold">Sign In &rarr;</button>
+      <p style="text-align:center;font-size:12px;color:#94a3b8;margin-top:16px;">New player? <span onclick="toggleAuth('reg')" style="color:#f59e0b;font-weight:800;cursor:pointer;">Create Account</span></p>
+    </div>
+    <div id="reg-form" class="hidden">
+      <label class="inp-lbl">Mobile Number *</label>
+      <input id="r-phone" type="tel" maxlength="10" class="inp" placeholder="Enter 10-digit mobile number" />
+      <label class="inp-lbl">Password *</label>
+      <input id="r-pass" type="password" class="inp" placeholder="Create password (4+ chars)" />
+      <label class="inp-lbl">Invite Code (Optional)</label>
+      <input id="r-ref" type="text" class="inp" placeholder="Referrer UID" />
+      <button onclick="doRegister()" class="btn-green">Register &amp; Play Now</button>
+      <p style="text-align:center;font-size:12px;color:#94a3b8;margin-top:16px;">Already registered? <span onclick="toggleAuth('login')" style="color:#f59e0b;font-weight:800;cursor:pointer;">Sign In</span></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="main-app" class="hidden">
+    <div class="topbar">
+      <div style="font-size:18px;font-weight:900;">🎰 BB <span style="color:#f59e0b;">LOTTERY</span></div>
+      <div style="font-size:11px;background:rgba(16,185,129,0.15);color:#34d399;padding:4px 10px;border-radius:12px;font-weight:800;">● LIVE 1M</div>
+    </div>
+
+    <!-- TAB 1: WINGO GAME -->
+    <div id="tab-game">
+      <div class="wallet-banner">
+        <p style="font-size:11px;color:#94a3b8;font-weight:700;">AVAILABLE WALLET BALANCE</p>
+        <div class="bal-num">₹<span id="u-bal">0.00</span></div>
+        <div class="w-actions">
+          <button onclick="openModal('dep-modal')" class="btn-green">+ Deposit</button>
+          <button onclick="openModal('wd-modal')" class="btn-gold">Withdraw</button>
+        </div>
+      </div>
+
+      <div class="game-card">
+        <div class="timer-row">
+          <div>
+            <p style="font-size:10px;color:#94a3b8;font-weight:700;">PERIOD ID (1 MIN)</p>
+            <p id="period-id" style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">202612260001</p>
+          </div>
+          <div style="text-align:right;">
+            <p style="font-size:10px;color:#94a3b8;font-weight:700;margin-bottom:4px;">TIME REMAINING</p>
+            <div>
+              <span class="digit-box">0</span><span class="digit-box">0</span> :
+              <span id="t-sec1" class="digit-box">5</span><span id="t-sec2" class="digit-box">9</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="lock-overlay" class="hidden" style="background:rgba(239,68,68,0.15);border:1px solid #ef4444;color:#fca5a5;text-align:center;padding:8px;border-radius:10px;font-size:12px;font-weight:800;margin-bottom:10px;">
+          ⏳ Last 5 Seconds! Betting Locked for Current Period
+        </div>
+
+        <div class="color-btns">
+          <button class="c-btn" style="background:#10b981;" onclick="openBet('Green', '#10b981')">Green (2x)</button>
+          <button class="c-btn" style="background:#8b5cf6;" onclick="openBet('Violet', '#8b5cf6')">Violet (4.5x)</button>
+          <button class="c-btn" style="background:#ef4444;" onclick="openBet('Red', '#ef4444')">Red (2x)</button>
+        </div>
+
+        <div class="num-grid">
+          <button class="n-ball" style="background:linear-gradient(135deg,#ef4444 50%,#8b5cf6 50%);" onclick="openBet('0', '#8b5cf6')">0</button>
+          <button class="n-ball" style="background:#10b981;" onclick="openBet('1', '#10b981')">1</button>
+          <button class="n-ball" style="background:#ef4444;" onclick="openBet('2', '#ef4444')">2</button>
+          <button class="n-ball" style="background:#10b981;" onclick="openBet('3', '#10b981')">3</button>
+          <button class="n-ball" style="background:#ef4444;" onclick="openBet('4', '#ef4444')">4</button>
+          <button class="n-ball" style="background:linear-gradient(135deg,#10b981 50%,#8b5cf6 50%);" onclick="openBet('5', '#8b5cf6')">5</button>
+          <button class="n-ball" style="background:#ef4444;" onclick="openBet('6', '#ef4444')">6</button>
+          <button class="n-ball" style="background:#10b981;" onclick="openBet('7', '#10b981')">7</button>
+          <button class="n-ball" style="background:#ef4444;" onclick="openBet('8', '#ef4444')">8</button>
+          <button class="n-ball" style="background:#10b981;" onclick="openBet('9', '#10b981')">9</button>
+        </div>
+
+        <div class="big-small">
+          <button class="bs-btn" style="background:#f59e0b;color:#090d16;" onclick="openBet('Big', '#f59e0b')">Big (5-9) • 2x</button>
+          <button class="bs-btn" style="background:#0284c7;" onclick="openBet('Small', '#0284c7')">Small (0-4) • 2x</button>
+        </div>
+      </div>
+
+      <div class="game-card">
+        <div class="hist-tabs">
+          <button id="ht-game" class="h-tab active" onclick="switchHist('game')">Game History</button>
+          <button id="ht-my" class="h-tab" onclick="switchHist('my')">My Bets</button>
+        </div>
+        <div id="box-game-hist">
+          <table><thead><tr><th>Period</th><th>Number</th><th>Big/Small</th><th>Color</th></tr></thead><tbody id="tbl-game-hist"></tbody></table>
+        </div>
+        <div id="box-my-hist" class="hidden">
+          <table><thead><tr><th>Period</th><th>Select</th><th>Bet</th><th>Status / Win</th></tr></thead><tbody id="tbl-my-hist"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: INVITE -->
+    <div id="tab-invite" class="hidden" style="padding:14px;">
+      <div class="game-card" style="margin:0 0 14px;text-align:center;">
+        <h3 style="font-size:18px;margin-bottom:6px;">🎁 Refer &amp; Earn Commission</h3>
+        <p style="font-size:12px;color:#94a3b8;margin-bottom:14px;">Share your invite link with friends and earn 1% bonus on every bet they place!</p>
+        <div style="background:#0f172a;padding:12px;border-radius:12px;font-size:13px;font-weight:800;color:#f59e0b;margin-bottom:12px;word-break:break-all;" id="inv-url-txt">-</div>
+        <button onclick="copyInvLink()" class="btn-gold">Copy Invite Link</button>
+      </div>
+      <div class="game-card" style="margin:0;">
+        <p style="font-size:13px;font-weight:800;">Total Invited Friends: <span id="inv-cnt" style="color:#10b981;">0</span></p>
+        <p style="font-size:13px;font-weight:800;margin-top:6px;">Total Referral Bonus: <span id="inv-bonus" style="color:#f59e0b;">₹0.00</span></p>
+      </div>
+    </div>
+
+    <!-- TAB 3: ACCOUNT -->
+    <div id="tab-account" class="hidden" style="padding:14px;">
+      <div class="game-card" style="margin:0 0 14px;">
+        <p style="font-size:18px;font-weight:900;" id="acc-ph">-</p>
+        <p style="font-size:12px;color:#f59e0b;margin-top:2px;">Player UID: <b id="acc-uid">-</b></p>
+      </div>
+      <div class="game-card" style="margin:0 0 14px;">
+        <div style="padding:10px 0;border-bottom:1px solid #334155;display:flex;justify-content:space-between;cursor:pointer;" onclick="openModal('dep-modal')"><span>💳 Deposit History &amp; Add Cash</span><span>&gt;</span></div>
+        <div style="padding:10px 0;border-bottom:1px solid #334155;display:flex;justify-content:space-between;cursor:pointer;" onclick="openModal('wd-modal')"><span>🏦 Withdraw Cash</span><span>&gt;</span></div>
+        <div style="padding:10px 0;display:flex;justify-content:space-between;cursor:pointer;" onclick="window.open(supUrl,'_blank')"><span>💬 24/7 Telegram Support</span><span>&gt;</span></div>
+      </div>
+      <button onclick="logoutUser()" style="width:100%;padding:13px;border:none;border-radius:12px;background:#ef4444;color:#fff;font-weight:800;">Sign Out</button>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bnav">
+      <button id="nb-game" class="active" onclick="switchTab('game')"><span style="font-size:18px;">🎮</span><span>WinGo</span></button>
+      <button id="nb-invite" onclick="switchTab('invite')"><span style="font-size:18px;">👥</span><span>Invite</span></button>
+      <button id="nb-account" onclick="switchTab('account')"><span style="font-size:18px;">👤</span><span>Account</span></button>
+    </div>
+  </div>
+
+  <!-- BET MODAL -->
+  <div id="bet-modal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:17px;">Select: <span id="bet-sel-lbl" style="color:#f59e0b;">Green</span></h3>
+        <span onclick="closeModal('bet-modal')" style="cursor:pointer;font-weight:800;">✕</span>
+      </div>
+      <label class="inp-lbl">Choose Bet Amount (₹)</label>
+      <div class="amt-chips">
+        <button class="chip active" onclick="setBetAmt(10, this)">₹10</button>
+        <button class="chip" onclick="setBetAmt(100, this)">₹100</button>
+        <button class="chip" onclick="setBetAmt(500, this)">₹500</button>
+        <button class="chip" onclick="setBetAmt(1000, this)">₹1000</button>
+      </div>
+      <input id="bet-amt-inp" type="number" value="10" class="inp" />
+      <button onclick="placeBet()" class="btn-gold">Confirm Bet Now</button>
+    </div>
+  </div>
+
+  <!-- DEPOSIT MODAL -->
+  <div id="dep-modal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:17px;">💳 Instant UPI Deposit</h3>
+        <span onclick="closeModal('dep-modal')" style="cursor:pointer;font-weight:800;">✕</span>
+      </div>
+      <div style="text-align:center;margin-bottom:10px;">
+        <img id="dep-qr" src="" alt="QR" style="width:140px;height:140px;background:#fff;padding:6px;border-radius:12px;" />
+        <p style="font-size:13px;font-weight:800;color:#38bdf8;margin-top:6px;" id="dep-upi-txt">bbpay@ybl</p>
+      </div>
+      <input id="dep-amt" type="number" class="inp" placeholder="Enter Deposit Amount (Min ₹100)" />
+      <input id="dep-utr" type="text" maxlength="12" class="inp" placeholder="Enter 12-Digit UTR Number" />
+      <button onclick="submitDeposit()" class="btn-green">Submit Deposit UTR</button>
+    </div>
+  </div>
+
+  <!-- WITHDRAW MODAL -->
+  <div id="wd-modal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:17px;">🏦 Withdraw Winnings</h3>
+        <span onclick="closeModal('wd-modal')" style="cursor:pointer;font-weight:800;">✕</span>
+      </div>
+      <input id="wd-upi" type="text" class="inp" placeholder="Enter Your UPI ID (e.g. name@ybl)" />
+      <input id="wd-amt" type="number" class="inp" placeholder="Withdraw Amount (Min ₹200)" />
+      <button onclick="submitWithdraw()" class="btn-gold">Request Withdrawal</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+</div>
+<script>
+var dbParts = ["https:", "", "bb-lottery-default-rtdb.asia-southeast1.firebasedatabase", "app"];
+var DB = dbParts[0] + "//" + dbParts[2] + "." + dbParts[3];
+
+var curUser = null, curBetSel = "Green", curPeriod = "", lastSettledPeriod = "", admUpi = "bblottery@ybl", supUrl = "https://t.me";
+
+function showToast(m) {
+  var t = document.getElementById('toast');
+  t.innerText = m;
+  t.classList.remove('hidden');
+  setTimeout(function() { t.classList.add('hidden'); }, 2500);
+}
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function toggleAuth(m) {
+  document.getElementById('login-form').classList.toggle('hidden', m === 'reg');
+  document.getElementById('reg-form').classList.toggle('hidden', m === 'login');
+}
+
+function loadConfig() {
+  fetch(DB + "/settings.json").then(function(r) { return r.json(); }).then(function(s) {
+    if (!s) return;
+    if (s.admin_upi) admUpi = s.admin_upi;
+    if (s.support_url) supUrl = s.support_url;
+    document.getElementById('dep-upi-txt').innerText = admUpi;
+    var qArr = ["https:", "", "api." + "qrserver.com", "v1", "create-qr-code", "?size=150x150&data="];
+    document.getElementById('dep-qr').src = qArr.join("/") + encodeURIComponent("upi://pay?pa=" + admUpi + "&pn=BBLOTTERY&cu=INR");
+  });
+}
+
+window.onload = function() {
+  loadConfig();
+  var p = new URLSearchParams(window.location.search).get('ref');
+  if (p) { document.getElementById('r-ref').value = p; toggleAuth('reg'); }
+  var sp = localStorage.getItem('bblottery_phone');
+  if (sp) {
+    fetch(DB + "/users/" + sp + ".json").then(function(r) { return r.json(); }).then(function(u) {
+      if (u && !u.blocked) { curUser = u; startGameApp(); }
+    });
+  }
+};
+
+function doLogin() {
+  var ph = document.getElementById('l-phone').value.trim();
+  var pw = document.getElementById('l-pass').value.trim();
+  if (ph.length < 10 || !pw) { showToast("Enter phone & password"); return; }
+  fetch(DB + "/users/" + ph + ".json").then(function(r) { return r.json(); }).then(function(u) {
+    if (!u) { showToast("Account not found!"); return; }
+    if (u.blocked) { showToast("Account Blocked!"); return; }
+    if (u.password !== pw) { showToast("Wrong Password!"); return; }
+    curUser = u;
+    localStorage.setItem('bblottery_phone', ph);
+    startGameApp();
+  });
+}
+
+function doRegister() {
+  var ph = document.getElementById('r-phone').value.trim();
+  var pw = document.getElementById('r-pass').value.trim();
+  var ref = document.getElementById('r-ref').value.trim();
+  if (ph.length < 10 || pw.length < 4) { showToast("Valid 10-digit phone & 4+ char password required"); return; }
+  fetch(DB + "/users/" + ph + ".json").then(function(r) { return r.json(); }).then(function(ex) {
+    if (ex) { showToast("Number already registered!"); return; }
+    var uid = Math.floor(100000 + Math.random() * 900000);
+    var userObj = { phone: ph, password: pw, uid: uid, balance: 20, referred_by: ref, ref_count: 0, ref_bonus: 0, blocked: false, joined: Date.now() };
+    fetch(DB + "/users/" + ph + ".json", { method: 'PUT', body: JSON.stringify(userObj) }).then(function() {
+      curUser = userObj;
+      localStorage.setItem('bblottery_phone', ph);
+      showToast("Welcome! ₹20 Sign-up Bonus Added!");
+      startGameApp();
+    });
+  });
+}
+
+function startGameApp() {
+  document.getElementById('auth-box').classList.add('hidden');
+  document.getElementById('main-app').classList.remove('hidden');
+  syncUser();
+  loadHistory();
+  setInterval(tickWinGo, 1000);
+  setInterval(syncUser, 5000);
+}
+
+function syncUser() {
+  if (!curUser) return;
+  fetch(DB + "/users/" + curUser.phone + ".json").then(function(r) { return r.json(); }).then(function(u) {
+    if (!u) return;
+    curUser = u;
+    document.getElementById('u-bal').innerText = parseFloat(u.balance || 0).toFixed(2);
+    document.getElementById('acc-ph').innerText = u.phone;
+    document.getElementById('acc-uid').innerText = u.uid;
+    document.getElementById('inv-cnt').innerText = u.ref_count || 0;
+    document.getElementById('inv-bonus').innerText = "₹" + parseFloat(u.ref_bonus || 0).toFixed(2);
+    document.getElementById('inv-url-txt').innerText = window.location.origin + "/?ref=" + u.uid;
+  });
+}
+
+function getCurrentPeriodId() {
+  var d = new Date();
+  var yyyy = d.getFullYear();
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var dd = String(d.getDate()).padStart(2, '0');
+  var minOfDay = d.getHours() * 60 + d.getMinutes() + 1;
+  return "" + yyyy + mm + dd + String(minOfDay).padStart(4, '0');
+}
+
+function tickWinGo() {
+  var now = new Date();
+  var secLeft = 59 - now.getSeconds();
+  var pId = getCurrentPeriodId();
+  curPeriod = pId;
+  document.getElementById('period-id').innerText = pId;
+  var sStr = String(secLeft).padStart(2, '0');
+  document.getElementById('t-sec1').innerText = sStr[0];
+  document.getElementById('t-sec2').innerText = sStr[1];
+
+  var isLocked = secLeft <= 5;
+  document.getElementById('lock-overlay').classList.toggle('hidden', !isLocked);
+
+  if (secLeft === 0 && lastSettledPeriod !== pId) {
+    lastSettledPeriod = pId;
+    settlePeriodResult(pId);
+  }
+}
+
+function settlePeriodResult(pId) {
+  Promise.all([
+    fetch(DB + "/results/" + pId + ".json").then(function(r) { return r.json(); }),
+    fetch(DB + "/settings/next_result.json").then(function(r) { return r.json(); })
+  ]).then(function(res) {
+    if (res[0]) { loadHistory(); return; }
+    var num = (res[1] !== null && res[1] !== "" && !isNaN(res[1])) ? parseInt(res[1]) : Math.floor(Math.random() * 10);
+    if (res[1] !== null && res[1] !== "") {
+      fetch(DB + "/settings/next_result.json", { method: 'DELETE' });
+    }
+    var bs = num >= 5 ? "Big" : "Small";
+    var cols = (num === 0) ? ["Red", "Violet"] : (num === 5 ? ["Green", "Violet"] : (num % 2 === 1 ? ["Green"] : ["Red"]));
+    var resultObj = { period: pId, number: num, bs: bs, colors: cols, time: Date.now() };
+    fetch(DB + "/results/" + pId + ".json", { method: 'PUT', body: JSON.stringify(resultObj) }).then(function() {
+      processMyBetsForPeriod(pId, resultObj);
+      loadHistory();
+    });
+  });
+}
+
+function processMyBetsForPeriod(pId, resObj) {
+  if (!curUser) return;
+  fetch(DB + "/bets.json").then(function(r) { return r.json(); }).then(function(allBets) {
+    if (!allBets) return;
+    var wonTotal = 0;
+    Object.keys(allBets).forEach(function(bk) {
+      var b = allBets[bk];
+      if (b.phone === curUser.phone && b.period === pId && b.status === "pending") {
+        var mult = 0;
+        if (String(b.select) === String(resObj.number)) mult = 9;
+        else if (b.select === resObj.bs) mult = 2;
+        else if (resObj.colors.indexOf(b.select) !== -1) mult = (b.select === "Violet") ? 4.5 : 2;
+
+        if (mult > 0) {
+          var winAmt = parseFloat((b.amount * mult).toFixed(2));
+          wonTotal += winAmt;
+          fetch(DB + "/bets/" + bk + ".json", { method: 'PATCH', body: JSON.stringify({ status: "won", win_amt: winAmt }) });
+        } else {
+          fetch(DB + "/bets/" + bk + "/status.json", { method: 'PUT', body: JSON.stringify("lost") });
+        }
+      }
+    });
+    if (wonTotal > 0) {
+      var newBal = parseFloat(curUser.balance || 0) + wonTotal;
+      fetch(DB + "/users/" + curUser.phone + "/balance.json", { method: 'PUT', body: JSON.stringify(newBal) }).then(function() {
+        syncUser();
+        showToast("🎉 Congratulations! You won ₹" + wonTotal.toFixed(2));
+      });
+    }
+  });
+}
+
+function openBet(sel, color) {
+  var secLeft = 59 - new Date().getSeconds();
+  if (secLeft <= 5) { showToast("Betting locked for this round!"); return; }
+  curBetSel = sel;
+  var lbl = document.getElementById('bet-sel-lbl');
+  lbl.innerText = sel;
+  lbl.style.color = color;
+  openModal('bet-modal');
+}
+
+function setBetAmt(amt, el) {
+  document.getElementById('bet-amt-inp').value = amt;
+  document.querySelectorAll('.chip').forEach(function(c) { c.classList.remove('active'); });
+  if (el) el.classList.add('active');
+}
+
+function placeBet() {
+  var amt = parseFloat(document.getElementById('bet-amt-inp').value);
+  var secLeft = 59 - new Date().getSeconds();
+  if (secLeft <= 5) { showToast("Time up! Wait for next round."); closeModal('bet-modal'); return; }
+  if (!amt || amt < 10) { showToast("Minimum bet is ₹10"); return; }
+  if (amt > parseFloat(curUser.balance || 0)) { showToast("Insufficient Balance! Please Deposit."); return; }
+
+  var nb = parseFloat(curUser.balance) - amt;
+  fetch(DB + "/users/" + curUser.phone + "/balance.json", { method: 'PUT', body: JSON.stringify(nb) }).then(function() {
+    curUser.balance = nb;
+    syncUser();
+    fetch(DB + "/bets.json", {
+      method: 'POST',
+      body: JSON.stringify({ phone: curUser.phone, uid: curUser.uid, period: curPeriod, select: curBetSel, amount: amt, status: "pending", win_amt: 0, time: new Date().toLocaleString() })
+    }).then(function() {
+      closeModal('bet-modal');
+      showToast("Bet Placed: ₹" + amt + " on " + curBetSel);
+      loadHistory();
+    });
+  });
+}
+
+function loadHistory() {
+  fetch(DB + "/results.json").then(function(r) { return r.json(); }).then(function(res) {
+    var tb = document.getElementById('tbl-game-hist');
+    tb.innerHTML = "";
+    if (res) {
+      Object.keys(res).sort().reverse().slice(0, 15).forEach(function(k) {
+        var r = res[k];
+        var dots = (r.colors || []).map(function(c) {
+          var hex = c === "Green" ? "#10b981" : (c === "Red" ? "#ef4444" : "#8b5cf6");
+          return '<span class="dot" style="background:' + hex + ';"></span>';
+        }).join('');
+        tb.innerHTML += '<tr><td>' + r.period + '</td><td style="font-size:15px;font-weight:900;color:#f59e0b;">' + r.number + '</td><td>' + r.bs + '</td><td>' + dots + '</td></tr>';
+      });
+    }
+  });
+
+  if (!curUser) return;
+  fetch(DB + "/bets.json").then(function(r) { return r.json(); }).then(function(bets) {
+    var tb = document.getElementById('tbl-my-hist');
+    tb.innerHTML = "";
+    if (bets) {
+      Object.keys(bets).reverse().forEach(function(k) {
+        var b = bets[k];
+        if (b.phone !== curUser.phone) return;
+        var stHtml = b.status === "won" ? '<span style="color:#10b981;font-weight:800;">+₹' + b.win_amt + '</span>' : (b.status === "lost" ? '<span style="color:#ef4444;">Lost</span>' : '<span style="color:#f59e0b;">Waiting</span>');
+        tb.innerHTML += '<tr><td>' + b.period + '</td><td><b>' + b.select + '</b></td><td>₹' + b.amount + '</td><td>' + stHtml + '</td></tr>';
+      });
+    }
+  });
+}
+
+function switchHist(t) {
+  document.getElementById('ht-game').classList.toggle('active', t === 'game');
+  document.getElementById('ht-my').classList.toggle('active', t === 'my');
+  document.getElementById('box-game-hist').classList.toggle('hidden', t !== 'game');
+  document.getElementById('box-my-hist').classList.toggle('hidden', t !== 'my');
+  loadHistory();
+}
+
+function submitDeposit() {
+  var amt = parseFloat(document.getElementById('dep-amt').value);
+  var utr = document.getElementById('dep-utr').value.trim();
+  if (!amt || amt < 100 || utr.length < 10) { showToast("Enter ₹100+ & 12-Digit UTR"); return; }
+  fetch(DB + "/deposits.json", {
+    method: 'POST',
+    body: JSON.stringify({ phone: curUser.phone, uid: curUser.uid, amount: amt, utr: utr, status: "pending", time: new Date().toLocaleString() })
+  }).then(function() {
+    document.getElementById('dep-amt').value = "";
+    document.getElementById('dep-utr').value = "";
+    closeModal('dep-modal');
+    showToast("Deposit UTR Submitted! Wait 2 mins.");
+  });
+}
+
+function submitWithdraw() {
+  var upi = document.getElementById('wd-upi').value.trim();
+  var amt = parseFloat(document.getElementById('wd-amt').value);
+  if (upi.indexOf('@') === -1 || !amt || amt < 200 || amt > parseFloat(curUser.balance || 0)) {
+    showToast("Valid UPI & Min ₹200 required"); return;
+  }
+  var nb = parseFloat(curUser.balance) - amt;
+  fetch(DB + "/users/" + curUser.phone + "/balance.json", { method: 'PUT', body: JSON.stringify(nb) }).then(function() {
+    curUser.balance = nb;
+    syncUser();
+    fetch(DB + "/withdraws.json", {
+      method: 'POST',
+      body: JSON.stringify({ phone: curUser.phone, uid: curUser.uid, upi: upi, amount: amt, status: "pending", time: new Date().toLocaleString() })
+    }).then(function() {
+      document.getElementById('wd-amt').value = "";
+      closeModal('wd-modal');
+      showToast("Withdrawal Request Submitted!");
+    });
+  });
+}
+
+function switchTab(t) {
+  ['game', 'invite', 'account'].forEach(function(x) {
+    document.getElementById('tab-' + x).classList.toggle('hidden', x !== t);
+    document.getElementById('nb-' + x).classList.toggle('active', x === t);
+  });
+}
+
+function copyInvLink() {
+  navigator.clipboard.writeText(document.getElementById('inv-url-txt').innerText);
+  showToast("Invite Link Copied!");
+}
+
+function logoutUser() {
+  localStorage.removeItem('bblottery_phone');
+  location.reload();
+}
+</script>
+</body>
+</html>
