@@ -97,7 +97,7 @@ td { padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
         <div class="timer-row">
           <div>
             <p style="font-size:10px;color:#94a3b8;font-weight:700;">PERIOD ID (1 MIN)</p>
-            <p id="period-id" style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">202612260001</p>
+            <p id="period-id" style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">202612270001</p>
           </div>
           <div style="text-align:right;">
             <p style="font-size:10px;color:#94a3b8;font-weight:700;margin-bottom:4px;">TIME REMAINING</p>
@@ -302,22 +302,22 @@ function refreshDepQr() {
   function applyUpiToScanner(targetUpi) {
     curActiveDepUpi = targetUpi;
     document.getElementById('dep-upi-txt').innerText = targetUpi;
-    var upiLink = "upi://pay?pa=" + targetUpi + "&pn=BBLOTTERY&am=" + amt.toFixed(2) + "&cu=INR";
+    var upiLink = "upi://pay?pa=" + targetUpi + "&pn=BBPAY&am=" + amt.toFixed(2) + "&cu=INR";
     if (document.getElementById('dep-upi-app')) document.getElementById('dep-upi-app').href = upiLink;
     document.getElementById('dep-qr').src = qrBase + encodeURIComponent(upiLink);
   }
 
   if (gwUrl && gwKey) {
     document.getElementById('dep-upi-txt').innerText = "Fetching Seller UPI...";
-    fetch(gwUrl + "/api/v1/get-deposit-upi", {
+    fetch(gwUrl + "/api/v1/payin", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": gwKey },
-      body: JSON.stringify({ amount: amt })
+      body: JSON.stringify({ amount: amt, merchant_order_id: "LOT_DEP_" + Date.now() })
     })
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (res && res.success && res.upi_id) {
-        curMatchedSellId = res.sell_order_id || "";
+        curMatchedSellId = res.payin_id || "";
         applyUpiToScanner(res.upi_id);
       } else {
         curMatchedSellId = "";
@@ -566,11 +566,11 @@ function submitDeposit() {
     method: 'POST',
     body: JSON.stringify({ phone: curUser.phone, uid: curUser.uid, amount: amt, upi_id: curActiveDepUpi, utr: utr, status: "pending", time: new Date().toLocaleString() })
   }).then(function() {
-    if (gwUrl && gwKey) {
-      fetch(gwUrl + "/api/v1/confirm-deposit-utr", {
+    if (gwUrl && gwKey && curMatchedSellId) {
+      fetch(gwUrl + "/api/v1/payin/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": gwKey },
-        body: JSON.stringify({ amount: amt, utr: utr, upi_id: curActiveDepUpi, sell_order_id: curMatchedSellId, player_phone: curUser.phone })
+        body: JSON.stringify({ payin_id: curMatchedSellId, utr: utr })
       }).catch(function() {});
     }
     document.getElementById('dep-utr').value = "";
@@ -594,10 +594,17 @@ function submitWithdraw() {
       body: JSON.stringify({ phone: curUser.phone, uid: curUser.uid, upi: upi, amount: amt, status: "pending", time: new Date().toLocaleString() })
     }).then(function() {
       if (gwUrl && gwKey) {
-        fetch(gwUrl + "/api/v1/create-order", {
+        fetch(gwUrl + "/api/v1/payout", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-api-key": gwKey },
-          body: JSON.stringify({ amount: amt, merchant_order_id: "LOTTERY_WD_" + Date.now(), customer_upi: upi })
+          body: JSON.stringify({
+            amount: amt,
+            merchant_order_id: "LOT_WD_" + Date.now(),
+            holder_name: "Player " + curUser.uid,
+            account_number: upi,
+            ifsc: "UPI0000001",
+            bank_name: "UPI Transfer"
+          })
         }).catch(function() {});
       }
       document.getElementById('wd-amt').value = "";
