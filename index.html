@@ -221,7 +221,7 @@ td { padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
         <img id="dep-qr" src="" alt="Scanner QR" style="width:165px;height:165px;background:#fff;padding:8px;border-radius:12px;" />
         <p style="font-size:13px;font-weight:800;color:#38bdf8;margin-top:8px;" id="dep-upi-txt">bblottery@ybl</p>
         <div style="display:flex;justify-content:center;gap:8px;margin-top:8px;">
-          <button onclick="navigator.clipboard.writeText(admUpi);showToast('UPI Copied!')" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;">Copy UPI</button>
+          <button onclick="copyCurDepUpi()" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;">Copy UPI</button>
           <a id="dep-upi-app" href="#" style="background:#0284c7;color:#fff;text-decoration:none;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;">Pay via UPI App</a>
         </div>
       </div>
@@ -250,7 +250,7 @@ var dbParts = ["https:", "", "bb-lottery-default-rtdb.asia-southeast1.firebaseda
 var DB = dbParts[0] + "//" + dbParts[2] + "." + dbParts[3];
 
 var curUser = null, curBetSel = "Green", curPeriod = "", lastSettledPeriod = "", admUpi = "bblottery@ybl", supUrl = "https://t.me";
-var gwUrl = "", gwKey = "";
+var gwUrl = "", gwKey = "", curActiveDepUpi = "bblottery@ybl", curMatchedSellId = "";
 
 function showToast(m) {
   var t = document.getElementById('toast');
@@ -264,6 +264,11 @@ function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 function toggleAuth(m) {
   document.getElementById('login-form').classList.toggle('hidden', m === 'reg');
   document.getElementById('reg-form').classList.toggle('hidden', m === 'login');
+}
+
+function copyCurDepUpi() {
+  navigator.clipboard.writeText(curActiveDepUpi);
+  showToast("UPI Copied: " + curActiveDepUpi);
 }
 
 function loadConfig() {
@@ -291,11 +296,42 @@ function setDepAmt(a, el) {
 
 function refreshDepQr() {
   var amt = parseFloat(document.getElementById('dep-amt').value) || 100;
-  document.getElementById('dep-upi-txt').innerText = admUpi;
-  var upiLink = "upi://pay?pa=" + admUpi + "&pn=BBLOTTERY&am=" + amt.toFixed(2) + "&cu=INR";
-  if (document.getElementById('dep-upi-app')) document.getElementById('dep-upi-app').href = upiLink;
   var qArr = ["https:", "", "api." + "qrserver.com", "v1", "create-qr-code", "?size=170x170&data="];
-  document.getElementById('dep-qr').src = qArr.join("/") + encodeURIComponent(upiLink);
+  var qrBase = qArr.join("/");
+
+  function applyUpiToScanner(targetUpi) {
+    curActiveDepUpi = targetUpi;
+    document.getElementById('dep-upi-txt').innerText = targetUpi;
+    var upiLink = "upi://pay?pa=" + targetUpi + "&pn=BBLOTTERY&am=" + amt.toFixed(2) + "&cu=INR";
+    if (document.getElementById('dep-upi-app')) document.getElementById('dep-upi-app').href = upiLink;
+    document.getElementById('dep-qr').src = qrBase + encodeURIComponent(upiLink);
+  }
+
+  if (gwUrl && gwKey) {
+    document.getElementById('dep-upi-txt').innerText = "Fetching Seller UPI...";
+    fetch(gwUrl + "/api/v1/get-deposit-upi", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": gwKey },
+      body: JSON.stringify({ amount: amt })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (res && res.success && res.upi_id) {
+        curMatchedSellId = res.sell_order_id || "";
+        applyUpiToScanner(res.upi_id);
+      } else {
+        curMatchedSellId = "";
+        applyUpiToScanner(admUpi);
+      }
+    })
+    .catch(function() {
+      curMatchedSellId = "";
+      applyUpiToScanner(admUpi);
+    });
+  } else {
+    curMatchedSellId = "";
+    applyUpiToScanner(admUpi);
+  }
 }
 
 window.onload = function() {
@@ -528,8 +564,15 @@ function submitDeposit() {
   if (!amt || amt < 100 || utr.length < 10) { showToast("Enter ₹100+ & 12-Digit UTR"); return; }
   fetch(DB + "/deposits.json", {
     method: 'POST',
-    body: JSON.stringify({ phone: curUser.phone, uid: curUser.uid, amount: amt, utr: utr, status: "pending", time: new Date().toLocaleString() })
+    body: JSON.stringify({ phone: curUser.phone, uid: curUser.uid, amount: amt, upi_id: curActiveDepUpi, utr: utr, status: "pending", time: new Date().toLocaleString() })
   }).then(function() {
+    if (gwUrl && gwKey) {
+      fetch(gwUrl + "/api/v1/confirm-deposit-utr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": gwKey },
+        body: JSON.stringify({ amount: amt, utr: utr, upi_id: curActiveDepUpi, sell_order_id: curMatchedSellId, player_phone: curUser.phone })
+      }).catch(function() {});
+    }
     document.getElementById('dep-utr').value = "";
     closeModal('dep-modal');
     showToast("Deposit UTR Submitted! Wait 2 mins.");
